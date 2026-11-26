@@ -8,8 +8,8 @@ import Materials from './pages/Materials';
 import Planning from './pages/Planning';
 import ProductionOrders from './pages/ProductionOrders';
 import BOM from './pages/BOM';
-import ModulePlaceholder from './pages/ModulePlaceholder';
 import Machines from './pages/Machines';
+import Schedules from './pages/Schedules';
 
 // Página responsável pelo CRUD das operações industriais.
 import Operations from './pages/Operations';
@@ -18,11 +18,9 @@ import Operations from './pages/Operations';
 import MachineOperations from './pages/MachineOperations';
 
 // Página responsável pelas conexões entre máquinas.
-// Essas conexões formarão as arestas do Grafo da fábrica.
 import Connections from './pages/Connections';
 
-// Página responsável pela visualização do Grafo
-// e execução dos algoritmos BFS, DFS e Dijkstra.
+// Página responsável pelo Grafo Industrial.
 import Graph from './pages/Graph';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -85,15 +83,10 @@ function App() {
           {/* ==============================
               PROGRAMAÇÃO
               ============================== */}
+          {/* Programação das Ordens de Produção */}
           <Route
             path="/schedules"
-            element={
-              <ModulePlaceholder
-                title="Programação"
-                description="Programação das atividades produtivas."
-                nextStep="Organizar operações por máquina, horário de início e horário de término."
-              />
-            }
+            element={<Schedules />}
           />
 
           {/* ==============================

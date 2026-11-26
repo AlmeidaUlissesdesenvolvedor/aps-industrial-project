@@ -6,20 +6,21 @@ using Microsoft.EntityFrameworkCore;
 namespace IndustrialAPS.API.Controllers
 {
     /*
-     * Controller responsável pelas Ordens de Produção.
+     * ============================================================
+     * ORDENS DE PRODUÇÃO
+     * ============================================================
      *
-     * Importante:
+     * Fluxo principal:
      *
-     * Não retornamos diretamente as entidades completas
-     * com suas propriedades de navegação.
+     * Created
+     *    ↓
+     * Planned
+     *    ↓
+     * InProduction
+     *    ↓
+     * Completed
      *
-     * Isso evita ciclos de serialização como:
-     *
-     * ProductionOrder
-     *      -> Product
-     *          -> ProductionOrders
-     *              -> Product
-     *                  -> ...
+     * Delayed representa uma ordem atrasada.
      */
     [Route("api/[controller]")]
     [ApiController]
@@ -36,51 +37,30 @@ namespace IndustrialAPS.API.Controllers
 
         // =========================================================
         // GET: api/productionorders
-        //
-        // Retorna todas as Ordens de Produção.
         // =========================================================
         [HttpGet]
         public async Task<IActionResult> GetProductionOrders()
         {
-            /*
-             * Utilizamos projeção com Select.
-             *
-             * Assim retornamos apenas os campos necessários
-             * para o frontend e evitamos referência circular.
-             */
             var orders =
                 await _context.ProductionOrders
                     .AsNoTracking()
-
                     .OrderByDescending(
                         order => order.Id
                     )
-
                     .Select(
                         order => new
                         {
                             order.Id,
-
                             order.ProductId,
-
                             order.Quantity,
-
                             order.DueDate,
-
                             order.Status,
 
-                            /*
-                             * Retornamos somente informações
-                             * básicas do Produto.
-                             */
                             Product = new
                             {
                                 order.Product.Id,
-
                                 order.Product.Code,
-
                                 order.Product.Name,
-
                                 order.Product.Description
                             }
                         }
@@ -92,8 +72,6 @@ namespace IndustrialAPS.API.Controllers
 
         // =========================================================
         // GET: api/productionorders/5
-        //
-        // Consulta uma Ordem de Produção específica.
         // =========================================================
         [HttpGet("{id}")]
         public async Task<IActionResult> GetProductionOrder(
@@ -103,53 +81,46 @@ namespace IndustrialAPS.API.Controllers
             var order =
                 await _context.ProductionOrders
                     .AsNoTracking()
-
                     .Where(
                         order =>
                             order.Id == id
                     )
-
                     .Select(
                         order => new
                         {
                             order.Id,
-
                             order.ProductId,
-
                             order.Quantity,
-
                             order.DueDate,
-
                             order.Status,
 
                             Product = new
                             {
                                 order.Product.Id,
-
                                 order.Product.Code,
-
                                 order.Product.Name,
-
                                 order.Product.Description
                             },
 
                             /*
-                             * Incluímos a Programação da ordem,
-                             * mas somente com os campos necessários.
+                             * Programações relacionadas à Ordem.
+                             *
+                             * Utilizamos projeção para evitar
+                             * referência circular.
                              */
                             Schedules =
                                 order.Schedules
+                                    .OrderBy(
+                                        schedule =>
+                                            schedule.Start
+                                    )
                                     .Select(
                                         schedule => new
                                         {
                                             schedule.Id,
-
                                             schedule.MachineId,
-
                                             schedule.OperationId,
-
                                             schedule.Start,
-
                                             schedule.End
                                         }
                                     )
@@ -169,11 +140,6 @@ namespace IndustrialAPS.API.Controllers
 
         // =========================================================
         // POST: api/productionorders
-        //
-        // Permite cadastrar uma Ordem de Produção manualmente.
-        //
-        // Atualmente o Planejamento também cria ordens
-        // diretamente através do banco.
         // =========================================================
         [HttpPost]
         public async Task<IActionResult> PostProductionOrder(
@@ -181,14 +147,25 @@ namespace IndustrialAPS.API.Controllers
         )
         {
             /*
-             * Verifica se o Produto informado existe.
+             * Quantidade deve ser positiva.
+             */
+            if (order.Quantity <= 0)
+            {
+                return BadRequest(
+                    "A quantidade da Ordem deve ser maior que zero."
+                );
+            }
+
+            /*
+             * Produto precisa existir.
              */
             var productExists =
-                await _context.Products.AnyAsync(
-                    product =>
-                        product.Id ==
-                        order.ProductId
-                );
+                await _context.Products
+                    .AnyAsync(
+                        product =>
+                            product.Id ==
+                            order.ProductId
+                    );
 
             if (!productExists)
             {
@@ -198,8 +175,8 @@ namespace IndustrialAPS.API.Controllers
             }
 
             /*
-             * Não utilizamos objetos de navegação recebidos
-             * pelo frontend.
+             * Criamos uma nova entidade utilizando
+             * somente campos simples.
              */
             var newOrder =
                 new ProductionOrder
@@ -223,10 +200,6 @@ namespace IndustrialAPS.API.Controllers
 
             await _context.SaveChangesAsync();
 
-            /*
-             * Retorna somente dados simples,
-             * evitando novamente referência circular.
-             */
             return CreatedAtAction(
                 nameof(GetProductionOrder),
                 new
@@ -236,13 +209,9 @@ namespace IndustrialAPS.API.Controllers
                 new
                 {
                     newOrder.Id,
-
                     newOrder.ProductId,
-
                     newOrder.Quantity,
-
                     newOrder.DueDate,
-
                     newOrder.Status
                 }
             );
@@ -251,7 +220,7 @@ namespace IndustrialAPS.API.Controllers
         // =========================================================
         // PUT: api/productionorders/5
         //
-        // Atualiza uma Ordem de Produção.
+        // Atualização geral da Ordem.
         // =========================================================
         [HttpPut("{id}")]
         public async Task<IActionResult> PutProductionOrder(
@@ -259,9 +228,6 @@ namespace IndustrialAPS.API.Controllers
             ProductionOrder order
         )
         {
-            /*
-             * Busca a ordem existente.
-             */
             var existingOrder =
                 await _context.ProductionOrders
                     .FindAsync(id);
@@ -273,15 +239,20 @@ namespace IndustrialAPS.API.Controllers
                 );
             }
 
-            /*
-             * Verifica se o Produto informado existe.
-             */
-            var productExists =
-                await _context.Products.AnyAsync(
-                    product =>
-                        product.Id ==
-                        order.ProductId
+            if (order.Quantity <= 0)
+            {
+                return BadRequest(
+                    "A quantidade da Ordem deve ser maior que zero."
                 );
+            }
+
+            var productExists =
+                await _context.Products
+                    .AnyAsync(
+                        product =>
+                            product.Id ==
+                            order.ProductId
+                    );
 
             if (!productExists)
             {
@@ -290,9 +261,6 @@ namespace IndustrialAPS.API.Controllers
                 );
             }
 
-            /*
-             * Atualizamos somente os campos permitidos.
-             */
             existingOrder.ProductId =
                 order.ProductId;
 
@@ -302,6 +270,12 @@ namespace IndustrialAPS.API.Controllers
             existingOrder.DueDate =
                 order.DueDate;
 
+            /*
+             * Mantemos essa atualização por compatibilidade.
+             *
+             * Para alteração normal de status, o frontend
+             * utilizará o endpoint específico /status.
+             */
             existingOrder.Status =
                 order.Status;
 
@@ -311,9 +285,94 @@ namespace IndustrialAPS.API.Controllers
         }
 
         // =========================================================
-        // DELETE: api/productionorders/5
+        // PATCH: api/productionorders/5/status
         //
-        // Remove uma Ordem de Produção.
+        // Endpoint específico para controlar o fluxo da produção.
+        // =========================================================
+        [HttpPatch("{id}/status")]
+        public async Task<IActionResult> UpdateProductionOrderStatus(
+            int id,
+            [FromBody] ProductionOrderStatusDto request
+        )
+        {
+            var order =
+                await _context.ProductionOrders
+                    .FindAsync(id);
+
+            if (order == null)
+            {
+                return NotFound(
+                    $"Ordem de Produção com ID {id} não encontrada."
+                );
+            }
+
+            /*
+             * Impede que números inexistentes sejam
+             * usados como OrderStatus.
+             */
+            if (
+                !Enum.IsDefined(
+                    typeof(OrderStatus),
+                    request.Status
+                )
+            )
+            {
+                return BadRequest(
+                    "Status de Ordem de Produção inválido."
+                );
+            }
+
+            /*
+             * Se já estiver no status solicitado,
+             * não precisamos fazer alteração.
+             */
+            if (order.Status == request.Status)
+            {
+                return Ok(
+                    new
+                    {
+                        order.Id,
+                        order.Status,
+                        Message =
+                            "A Ordem já está neste status."
+                    }
+                );
+            }
+
+            /*
+             * Validação das transições permitidas.
+             */
+            if (
+                !CanChangeStatus(
+                    order.Status,
+                    request.Status
+                )
+            )
+            {
+                return BadRequest(
+                    $"Não é permitido alterar a Ordem de {order.Status} para {request.Status}."
+                );
+            }
+
+            order.Status =
+                request.Status;
+
+            await _context.SaveChangesAsync();
+
+            return Ok(
+                new
+                {
+                    order.Id,
+                    order.Status,
+
+                    Message =
+                        "Status da Ordem de Produção atualizado com sucesso."
+                }
+            );
+        }
+
+        // =========================================================
+        // DELETE: api/productionorders/5
         // =========================================================
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteProductionOrder(
@@ -331,6 +390,26 @@ namespace IndustrialAPS.API.Controllers
                 );
             }
 
+            /*
+             * Não deixamos excluir uma Ordem que possui
+             * programação vinculada.
+             *
+             * Isso evita problemas de integridade no banco.
+             */
+            var hasSchedules =
+                await _context.Schedules
+                    .AnyAsync(
+                        schedule =>
+                            schedule.OrderId == id
+                    );
+
+            if (hasSchedules)
+            {
+                return BadRequest(
+                    "Esta Ordem possui programação vinculada e não pode ser excluída."
+                );
+            }
+
             _context.ProductionOrders.Remove(
                 order
             );
@@ -339,5 +418,76 @@ namespace IndustrialAPS.API.Controllers
 
             return NoContent();
         }
+
+        // =========================================================
+        // REGRAS DO FLUXO DE STATUS
+        // =========================================================
+        private static bool CanChangeStatus(
+            OrderStatus current,
+            OrderStatus next
+        )
+        {
+            return current switch
+            {
+                /*
+                 * Ordem criada pode ser planejada.
+                 */
+                OrderStatus.Created =>
+                    next ==
+                    OrderStatus.Planned,
+
+                /*
+                 * Ordem planejada pode entrar em produção
+                 * ou ser marcada como atrasada.
+                 */
+                OrderStatus.Planned =>
+                    next ==
+                    OrderStatus.InProduction ||
+                    next ==
+                    OrderStatus.Delayed,
+
+                /*
+                 * Ordem em produção pode ser concluída
+                 * ou identificada como atrasada.
+                 */
+                OrderStatus.InProduction =>
+                    next ==
+                    OrderStatus.Completed ||
+                    next ==
+                    OrderStatus.Delayed,
+
+                /*
+                 * Ordem atrasada pode retornar à produção
+                 * ou ser concluída.
+                 */
+                OrderStatus.Delayed =>
+                    next ==
+                    OrderStatus.InProduction ||
+                    next ==
+                    OrderStatus.Completed,
+
+                /*
+                 * Ordem concluída é estado final.
+                 */
+                OrderStatus.Completed =>
+                    false,
+
+                _ =>
+                    false
+            };
+        }
+    }
+
+    /*
+     * ============================================================
+     * DTO PARA ALTERAÇÃO DO STATUS
+     * ============================================================
+     *
+     * Mantemos neste arquivo para não criar mais um arquivo
+     * nesta etapa.
+     */
+    public class ProductionOrderStatusDto
+    {
+        public OrderStatus Status { get; set; }
     }
 }
