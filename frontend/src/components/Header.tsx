@@ -4,6 +4,10 @@ import {
   useState,
 } from 'react';
 
+import type {
+  KeyboardEvent,
+} from 'react';
+
 import {
   Bell,
   Boxes,
@@ -14,6 +18,7 @@ import {
   Factory,
   GitBranch,
   LayoutDashboard,
+  LogOut,
   Package,
   Search,
   Settings,
@@ -23,20 +28,28 @@ import {
   X,
 } from 'lucide-react';
 
-import { useNavigate } from 'react-router-dom';
+import {
+  useNavigate,
+} from 'react-router-dom';
 
 import api from '../services/api';
+
+import {
+  getCurrentUser,
+  logout,
+} from '../services/authService';
 
 /*
  * ============================================================
  * HEADER GLOBAL DO APS
  * ============================================================
  *
- * Este componente controla:
+ * Responsável por:
  *
  * 1. Busca global
  * 2. Notificações
  * 3. Perfil do usuário
+ * 4. Logout
  */
 
 interface SearchItem {
@@ -84,6 +97,7 @@ interface NotificationItem {
   title: string;
   description: string;
   route: string;
+
   type:
     | 'danger'
     | 'warning'
@@ -92,7 +106,30 @@ interface NotificationItem {
 }
 
 const Header = () => {
-  const navigate = useNavigate();
+  const navigate =
+    useNavigate();
+
+  /*
+   * ========================================================
+   * USUÁRIO DA SESSÃO
+   * ========================================================
+   *
+   * Os dados vêm da sessão criada pelo login.
+   */
+  const currentUser =
+    getCurrentUser();
+
+  const displayName =
+    currentUser?.name ??
+    'Usuário APS';
+
+  const displayRole =
+    currentUser?.role ??
+    'Operador';
+
+  const displayUsername =
+    currentUser?.username ??
+    'operador';
 
   /*
    * ========================================================
@@ -112,7 +149,10 @@ const Header = () => {
   const [
     dynamicSearchItems,
     setDynamicSearchItems,
-  ] = useState<SearchItem[]>([]);
+  ] =
+    useState<SearchItem[]>(
+      []
+    );
 
   /*
    * ========================================================
@@ -127,7 +167,10 @@ const Header = () => {
   const [
     notifications,
     setNotifications,
-  ] = useState<NotificationItem[]>([]);
+  ] =
+    useState<
+      NotificationItem[]
+    >([]);
 
   /*
    * ========================================================
@@ -144,100 +187,208 @@ const Header = () => {
    * MÓDULOS FIXOS DO SISTEMA
    * ========================================================
    */
-  const moduleItems: SearchItem[] = [
+  const moduleItems:
+    SearchItem[] = [
     {
-      id: 'dashboard',
-      title: 'Dashboard',
-      subtitle: 'Visão geral do sistema',
-      route: '/',
+      id:
+        'dashboard',
+
+      title:
+        'Dashboard',
+
+      subtitle:
+        'Visão geral do sistema',
+
+      route:
+        '/',
+
       keywords:
         'dashboard painel inicio visão geral',
     },
+
     {
-      id: 'planning',
-      title: 'Planejamento',
-      subtitle: 'Planejamento integrado da produção',
-      route: '/planning',
+      id:
+        'planning',
+
+      title:
+        'Planejamento',
+
+      subtitle:
+        'Planejamento integrado da produção',
+
+      route:
+        '/planning',
+
       keywords:
         'planejamento aps produção planejar',
     },
+
     {
-      id: 'schedules',
-      title: 'Programação',
-      subtitle: 'Programação das operações',
-      route: '/schedules',
+      id:
+        'schedules',
+
+      title:
+        'Programação',
+
+      subtitle:
+        'Programação das operações',
+
+      route:
+        '/schedules',
+
       keywords:
         'programação agenda schedule horário',
     },
+
     {
-      id: 'products',
-      title: 'Produtos',
-      subtitle: 'Cadastro de produtos',
-      route: '/products',
+      id:
+        'products',
+
+      title:
+        'Produtos',
+
+      subtitle:
+        'Cadastro de produtos',
+
+      route:
+        '/products',
+
       keywords:
         'produto produtos cadastro',
     },
+
     {
-      id: 'materials',
-      title: 'Materiais',
-      subtitle: 'Cadastro e estoque de materiais',
-      route: '/materials',
+      id:
+        'materials',
+
+      title:
+        'Materiais',
+
+      subtitle:
+        'Cadastro e estoque de materiais',
+
+      route:
+        '/materials',
+
       keywords:
         'material materiais estoque',
     },
+
     {
-      id: 'machines',
-      title: 'Máquinas',
-      subtitle: 'Máquinas industriais',
-      route: '/machines',
+      id:
+        'machines',
+
+      title:
+        'Máquinas',
+
+      subtitle:
+        'Máquinas industriais',
+
+      route:
+        '/machines',
+
       keywords:
         'máquina maquinas máquinas equipamento',
     },
+
     {
-      id: 'operations',
-      title: 'Operações',
-      subtitle: 'Operações produtivas',
-      route: '/operations',
+      id:
+        'operations',
+
+      title:
+        'Operações',
+
+      subtitle:
+        'Operações produtivas',
+
+      route:
+        '/operations',
+
       keywords:
         'operação operações processo',
     },
+
     {
-      id: 'machine-operations',
-      title: 'Máquinas × Operações',
-      subtitle: 'Compatibilidade produtiva',
-      route: '/machine-operations',
+      id:
+        'machine-operations',
+
+      title:
+        'Máquinas × Operações',
+
+      subtitle:
+        'Compatibilidade produtiva',
+
+      route:
+        '/machine-operations',
+
       keywords:
         'máquina operação associação compatibilidade',
     },
+
     {
-      id: 'orders',
-      title: 'Ordens de Produção',
-      subtitle: 'Acompanhamento das ordens',
-      route: '/production-orders',
+      id:
+        'orders',
+
+      title:
+        'Ordens de Produção',
+
+      subtitle:
+        'Acompanhamento das ordens',
+
+      route:
+        '/production-orders',
+
       keywords:
         'ordem ordens produção status',
     },
+
     {
-      id: 'bom',
-      title: 'Estrutura BOM',
-      subtitle: 'Árvore de materiais dos produtos',
-      route: '/bom',
+      id:
+        'bom',
+
+      title:
+        'Estrutura BOM',
+
+      subtitle:
+        'Árvore de materiais dos produtos',
+
+      route:
+        '/bom',
+
       keywords:
         'bom árvore arvore estrutura materiais',
     },
+
     {
-      id: 'connections',
-      title: 'Conexões',
-      subtitle: 'Conexões entre máquinas',
-      route: '/connections',
+      id:
+        'connections',
+
+      title:
+        'Conexões',
+
+      subtitle:
+        'Conexões entre máquinas',
+
+      route:
+        '/connections',
+
       keywords:
         'conexão conexões máquinas arestas',
     },
+
     {
-      id: 'graph',
-      title: 'Grafo Industrial',
-      subtitle: 'BFS, DFS e Dijkstra',
-      route: '/graph',
+      id:
+        'graph',
+
+      title:
+        'Grafo Industrial',
+
+      subtitle:
+        'BFS, DFS e Dijkstra',
+
+      route:
+        '/graph',
+
       keywords:
         'grafo bfs dfs dijkstra caminho algoritmo',
     },
@@ -245,7 +396,46 @@ const Header = () => {
 
   /*
    * ========================================================
-   * CARREGAR DADOS PARA BUSCA + NOTIFICAÇÕES
+   * NORMALIZA STATUS DA ORDEM
+   * ========================================================
+   */
+  const normalizeStatus = (
+    status:
+      number | string
+  ) => {
+    if (
+      typeof status ===
+      'number'
+    ) {
+      return status;
+    }
+
+    switch (
+      status.toLowerCase()
+    ) {
+      case 'created':
+        return 0;
+
+      case 'planned':
+        return 1;
+
+      case 'inproduction':
+        return 2;
+
+      case 'completed':
+        return 3;
+
+      case 'delayed':
+        return 4;
+
+      default:
+        return -1;
+    }
+  };
+
+  /*
+   * ========================================================
+   * CARREGAR DADOS PARA BUSCA E NOTIFICAÇÕES
    * ========================================================
    */
   useEffect(() => {
@@ -253,20 +443,37 @@ const Header = () => {
       async () => {
         try {
           const results =
-            await Promise.allSettled([
-              api.get('/products'),
-              api.get('/materials'),
-              api.get('/machines'),
-              api.get('/operations'),
-              api.get(
-                '/productionorders'
-              ),
-              api.get('/schedules'),
-            ]);
+            await Promise.allSettled(
+              [
+                api.get(
+                  '/products'
+                ),
+
+                api.get(
+                  '/materials'
+                ),
+
+                api.get(
+                  '/machines'
+                ),
+
+                api.get(
+                  '/operations'
+                ),
+
+                api.get(
+                  '/productionorders'
+                ),
+
+                api.get(
+                  '/schedules'
+                ),
+              ]
+            );
 
           /*
-           * Helper para recuperar os dados
-           * apenas quando a requisição funcionou.
+           * Recupera somente requisições
+           * que funcionaram corretamente.
            */
           const getData = (
             index: number
@@ -320,151 +527,172 @@ const Header = () => {
 
           /*
            * ==================================================
-           * OBJETOS PESQUISÁVEIS
+           * ITENS PESQUISÁVEIS
            * ==================================================
            */
           const searchableItems:
-            SearchItem[] = [];
+            SearchItem[] =
+            [];
 
           products.forEach(
             product => {
-              searchableItems.push({
-                id:
-                  `product-${product.id}`,
+              searchableItems.push(
+                {
+                  id:
+                    `product-${product.id}`,
 
-                title:
-                  product.name ??
-                  `Produto #${product.id}`,
+                  title:
+                    product.name ??
+                    `Produto #${product.id}`,
 
-                subtitle:
-                  `Produto • ${
-                    product.code ??
-                    `ID ${product.id}`
-                  }`,
+                  subtitle:
+                    `Produto • ${
+                      product.code ??
+                      `ID ${product.id}`
+                    }`,
 
-                route:
-                  '/products',
+                  route:
+                    '/products',
 
-                keywords:
-                  `${
-                    product.name ?? ''
-                  } ${
-                    product.code ?? ''
-                  } produto`,
-              });
+                  keywords:
+                    `${
+                      product.name ??
+                      ''
+                    } ${
+                      product.code ??
+                      ''
+                    } produto`,
+                }
+              );
             }
           );
 
           materials.forEach(
             material => {
-              searchableItems.push({
-                id:
-                  `material-${material.id}`,
+              searchableItems.push(
+                {
+                  id:
+                    `material-${material.id}`,
 
-                title:
-                  material.name ??
-                  `Material #${material.id}`,
+                  title:
+                    material.name ??
+                    `Material #${material.id}`,
 
-                subtitle:
-                  `Material • ${
-                    material.code ??
-                    `ID ${material.id}`
-                  }`,
+                  subtitle:
+                    `Material • ${
+                      material.code ??
+                      `ID ${material.id}`
+                    }`,
 
-                route:
-                  '/materials',
+                  route:
+                    '/materials',
 
-                keywords:
-                  `${
-                    material.name ?? ''
-                  } ${
-                    material.code ?? ''
-                  } material`,
-              });
+                  keywords:
+                    `${
+                      material.name ??
+                      ''
+                    } ${
+                      material.code ??
+                      ''
+                    } material`,
+                }
+              );
             }
           );
 
           machines.forEach(
             machine => {
-              searchableItems.push({
-                id:
-                  `machine-${machine.id}`,
+              searchableItems.push(
+                {
+                  id:
+                    `machine-${machine.id}`,
 
-                title:
-                  machine.name ??
-                  `Máquina #${machine.id}`,
+                  title:
+                    machine.name ??
+                    `Máquina #${machine.id}`,
 
-                subtitle:
-                  `Máquina • ${
-                    machine.code ??
-                    `ID ${machine.id}`
-                  }`,
+                  subtitle:
+                    `Máquina • ${
+                      machine.code ??
+                      `ID ${machine.id}`
+                    }`,
 
-                route:
-                  '/machines',
+                  route:
+                    '/machines',
 
-                keywords:
-                  `${
-                    machine.name ?? ''
-                  } ${
-                    machine.code ?? ''
-                  } máquina maquina`,
-              });
+                  keywords:
+                    `${
+                      machine.name ??
+                      ''
+                    } ${
+                      machine.code ??
+                      ''
+                    } máquina maquina`,
+                }
+              );
             }
           );
 
           operations.forEach(
             operation => {
-              searchableItems.push({
-                id:
-                  `operation-${operation.id}`,
+              searchableItems.push(
+                {
+                  id:
+                    `operation-${operation.id}`,
 
-                title:
-                  operation.name ??
-                  `Operação #${operation.id}`,
+                  title:
+                    operation.name ??
+                    `Operação #${operation.id}`,
 
-                subtitle:
-                  'Operação industrial',
+                  subtitle:
+                    'Operação industrial',
 
-                route:
-                  '/operations',
+                  route:
+                    '/operations',
 
-                keywords:
-                  `${
-                    operation.name ?? ''
-                  } operação operacao`,
-              });
+                  keywords:
+                    `${
+                      operation.name ??
+                      ''
+                    } operação operacao`,
+                }
+              );
             }
           );
 
           orders.forEach(
             order => {
-              searchableItems.push({
-                id:
-                  `order-${order.id}`,
+              searchableItems.push(
+                {
+                  id:
+                    `order-${order.id}`,
 
-                title:
-                  `Ordem #${order.id}`,
+                  title:
+                    `Ordem #${order.id}`,
 
-                subtitle:
-                  order.product?.name
-                    ? `Produção • ${order.product.name}`
-                    : 'Ordem de Produção',
-
-                route:
-                  '/production-orders',
-
-                keywords:
-                  `ordem ${
-                    order.id
-                  } ${
+                  subtitle:
                     order.product
-                      ?.name ?? ''
-                  } ${
-                    order.product
-                      ?.code ?? ''
-                  }`,
-              });
+                      ?.name
+                      ? `Produção • ${order.product.name}`
+                      : 'Ordem de Produção',
+
+                  route:
+                    '/production-orders',
+
+                  keywords:
+                    `ordem ${
+                      order.id
+                    } ${
+                      order.product
+                        ?.name ??
+                      ''
+                    } ${
+                      order.product
+                        ?.code ??
+                      ''
+                    }`,
+                }
+              );
             }
           );
 
@@ -478,7 +706,8 @@ const Header = () => {
            * ==================================================
            */
           const newNotifications:
-            NotificationItem[] = [];
+            NotificationItem[] =
+            [];
 
           orders.forEach(
             order => {
@@ -497,48 +726,54 @@ const Header = () => {
                 ).getTime() <
                   Date.now()
               ) {
-                newNotifications.push({
-                  id:
-                    `delayed-${order.id}`,
+                newNotifications.push(
+                  {
+                    id:
+                      `delayed-${order.id}`,
 
-                  title:
-                    `Ordem #${order.id} atrasada`,
+                    title:
+                      `Ordem #${order.id} atrasada`,
 
-                  description:
-                    order.product
-                      ?.name ??
-                    'Prazo da ordem vencido.',
+                    description:
+                      order.product
+                        ?.name ??
+                      'Prazo da ordem vencido.',
 
-                  route:
-                    '/production-orders',
+                    route:
+                      '/production-orders',
 
-                  type:
-                    'danger',
-                });
+                    type:
+                      'danger',
+                  }
+                );
               }
 
               /*
                * Ordem em produção.
                */
-              if (status === 2) {
-                newNotifications.push({
-                  id:
-                    `production-${order.id}`,
+              if (
+                status === 2
+              ) {
+                newNotifications.push(
+                  {
+                    id:
+                      `production-${order.id}`,
 
-                  title:
-                    `Ordem #${order.id} em produção`,
+                    title:
+                      `Ordem #${order.id} em produção`,
 
-                  description:
-                    order.product
-                      ?.name ??
-                    'Produção em andamento.',
+                    description:
+                      order.product
+                        ?.name ??
+                      'Produção em andamento.',
 
-                  route:
-                    '/production-orders',
+                    route:
+                      '/production-orders',
 
-                  type:
-                    'warning',
-                });
+                    type:
+                      'warning',
+                  }
+                );
               }
             }
           );
@@ -547,56 +782,62 @@ const Header = () => {
            * Programações existentes.
            */
           if (
-            schedules.length > 0
+            schedules.length >
+            0
           ) {
-            newNotifications.push({
-              id:
-                'schedule-summary',
+            newNotifications.push(
+              {
+                id:
+                  'schedule-summary',
 
-              title:
-                'Programação ativa',
+                title:
+                  'Programação ativa',
 
-              description:
-                `${schedules.length} operação(ões) programada(s).`,
+                description:
+                  `${schedules.length} operação(ões) programada(s).`,
 
-              route:
-                '/schedules',
+                route:
+                  '/schedules',
 
-              type:
-                'info',
-            });
+                type:
+                  'info',
+              }
+            );
           }
 
           /*
-           * Se não houver pendências,
-           * mostramos uma mensagem positiva.
+           * Nenhuma pendência.
            */
           if (
             newNotifications.length ===
             0
           ) {
-            newNotifications.push({
-              id:
-                'system-ok',
+            newNotifications.push(
+              {
+                id:
+                  'system-ok',
 
-              title:
-                'Sistema em ordem',
+                title:
+                  'Sistema em ordem',
 
-              description:
-                'Nenhuma pendência operacional encontrada.',
+                description:
+                  'Nenhuma pendência operacional encontrada.',
 
-              route:
-                '/',
+                route:
+                  '/',
 
-              type:
-                'success',
-            });
+                type:
+                  'success',
+              }
+            );
           }
 
           setNotifications(
             newNotifications
           );
-        } catch (error) {
+        } catch (
+          error
+        ) {
           console.error(
             'Erro ao carregar dados do Header:',
             error
@@ -609,99 +850,75 @@ const Header = () => {
 
   /*
    * ========================================================
-   * NORMALIZA STATUS
-   * ========================================================
-   */
-  const normalizeStatus = (
-    status: number | string
-  ) => {
-    if (
-      typeof status ===
-      'number'
-    ) {
-      return status;
-    }
-
-    switch (
-      status.toLowerCase()
-    ) {
-      case 'created':
-        return 0;
-
-      case 'planned':
-        return 1;
-
-      case 'inproduction':
-        return 2;
-
-      case 'completed':
-        return 3;
-
-      case 'delayed':
-        return 4;
-
-      default:
-        return -1;
-    }
-  };
-
-  /*
-   * ========================================================
    * RESULTADOS DA BUSCA
    * ========================================================
    */
   const searchResults =
-    useMemo(() => {
-      const term =
-        search
-          .trim()
-          .toLowerCase();
+    useMemo(
+      () => {
+        const term =
+          search
+            .trim()
+            .toLowerCase();
 
-      if (!term) {
-        return [];
-      }
+        if (!term) {
+          return [];
+        }
 
-      const allItems = [
-        ...moduleItems,
-        ...dynamicSearchItems,
-      ];
+        const allItems =
+          [
+            ...moduleItems,
+            ...dynamicSearchItems,
+          ];
 
-      return allItems
-        .filter(
-          item =>
-            item.title
-              .toLowerCase()
-              .includes(term) ||
+        return allItems
+          .filter(
+            item =>
+              item.title
+                .toLowerCase()
+                .includes(
+                  term
+                ) ||
 
-            item.subtitle
-              .toLowerCase()
-              .includes(term) ||
+              item.subtitle
+                .toLowerCase()
+                .includes(
+                  term
+                ) ||
 
-            item.keywords
-              .toLowerCase()
-              .includes(term)
-        )
-        .slice(
-          0,
-          8
-        );
-    }, [
-      search,
-      dynamicSearchItems,
-    ]);
+              item.keywords
+                .toLowerCase()
+                .includes(
+                  term
+                )
+          )
+          .slice(
+            0,
+            8
+          );
+      },
+      [
+        search,
+        dynamicSearchItems,
+      ]
+    );
 
   /*
    * Navega para um resultado.
    */
   const openSearchItem = (
-    item: SearchItem
+    item:
+      SearchItem
   ) => {
     navigate(
       item.route
     );
 
     setSearch('');
-    setSearchOpen(false);
+
+    setSearchOpen(
+      false
+    );
   };
 
   /*
@@ -709,12 +926,13 @@ const Header = () => {
    */
   const handleSearchKeyDown = (
     event:
-      React.KeyboardEvent<HTMLInputElement>
+      KeyboardEvent<HTMLInputElement>
   ) => {
     if (
       event.key ===
         'Enter' &&
-      searchResults.length > 0
+      searchResults.length >
+        0
     ) {
       openSearchItem(
         searchResults[0]
@@ -726,13 +944,16 @@ const Header = () => {
       'Escape'
     ) {
       setSearch('');
-      setSearchOpen(false);
+
+      setSearchOpen(
+        false
+      );
     }
   };
 
   /*
    * ========================================================
-   * ÍCONE DOS RESULTADOS
+   * ÍCONES DA BUSCA
    * ========================================================
    */
   const getSearchIcon = (
@@ -748,22 +969,30 @@ const Header = () => {
 
       case '/products':
         return (
-          <Package size={17} />
+          <Package
+            size={17}
+          />
         );
 
       case '/materials':
         return (
-          <Boxes size={17} />
+          <Boxes
+            size={17}
+          />
         );
 
       case '/machines':
         return (
-          <Settings size={17} />
+          <Settings
+            size={17}
+          />
         );
 
       case '/operations':
         return (
-          <Wrench size={17} />
+          <Wrench
+            size={17}
+          />
         );
 
       case '/production-orders':
@@ -782,26 +1011,33 @@ const Header = () => {
 
       case '/graph':
         return (
-          <GitBranch size={17} />
+          <GitBranch
+            size={17}
+          />
         );
 
       default:
         return (
-          <Factory size={17} />
+          <Factory
+            size={17}
+          />
         );
     }
   };
 
   /*
    * ========================================================
-   * NOTIFICAÇÃO VISUAL
+   * ÍCONES DAS NOTIFICAÇÕES
    * ========================================================
    */
   const getNotificationIcon = (
     type:
       NotificationItem['type']
   ) => {
-    if (type === 'danger') {
+    if (
+      type ===
+      'danger'
+    ) {
       return (
         <TriangleAlert
           size={18}
@@ -810,7 +1046,10 @@ const Header = () => {
       );
     }
 
-    if (type === 'warning') {
+    if (
+      type ===
+      'warning'
+    ) {
       return (
         <Factory
           size={18}
@@ -819,7 +1058,10 @@ const Header = () => {
       );
     }
 
-    if (type === 'success') {
+    if (
+      type ===
+      'success'
+    ) {
       return (
         <CheckCircle2
           size={18}
@@ -837,8 +1079,8 @@ const Header = () => {
   };
 
   /*
-   * Não contamos a mensagem
-   * "Sistema em ordem" como pendência.
+   * "Sistema em ordem" não conta
+   * como pendência.
    */
   const pendingNotifications =
     notifications.filter(
@@ -846,6 +1088,50 @@ const Header = () => {
         notification.id !==
         'system-ok'
     ).length;
+
+  /*
+   * ========================================================
+   * LOGOUT
+   * ========================================================
+   *
+   * IMPORTANTE:
+   *
+   * Remove somente a sessão do login.
+   *
+   * Não apaga:
+   * - chamados de manutenção
+   * - máquinas
+   * - produtos
+   * - materiais
+   * - ordens
+   */
+  const handleLogout =
+    () => {
+      const confirmed =
+        window.confirm(
+          'Deseja realmente sair do sistema?'
+        );
+
+      if (
+        !confirmed
+      ) {
+        return;
+      }
+
+      logout();
+
+      setProfileOpen(
+        false
+      );
+
+      navigate(
+        '/login',
+        {
+          replace:
+            true,
+        }
+      );
+    };
 
   return (
     <header className="topbar">
@@ -861,11 +1147,15 @@ const Header = () => {
         }}
       >
 
-        <Search size={18} />
+        <Search
+          size={18}
+        />
 
         <input
           type="text"
-          value={search}
+          value={
+            search
+          }
           placeholder="Buscar no sistema..."
           aria-label="Buscar no sistema"
           autoComplete="off"
@@ -891,6 +1181,7 @@ const Header = () => {
         />
 
         {search && (
+
           <button
             type="button"
             aria-label="Limpar busca"
@@ -898,18 +1189,29 @@ const Header = () => {
               setSearch('')
             }
             style={{
-              border: 0,
+              border:
+                0,
+
               background:
                 'transparent',
+
               display:
                 'flex',
+
               alignItems:
                 'center',
-              padding: 0,
+
+              padding:
+                0,
             }}
           >
-            <X size={15} />
+
+            <X
+              size={15}
+            />
+
           </button>
+
         )}
 
         {/* RESULTADOS */}
@@ -925,7 +1227,8 @@ const Header = () => {
               top:
                 'calc(100% + 10px)',
 
-              left: 0,
+              left:
+                0,
 
               width:
                 '390px',
@@ -963,7 +1266,8 @@ const Header = () => {
                     }
                     onMouseDown={
                       event => {
-                        event.preventDefault();
+                        event
+                          .preventDefault();
 
                         openSearchItem(
                           item
@@ -974,7 +1278,8 @@ const Header = () => {
                       width:
                         '100%',
 
-                      border: 0,
+                      border:
+                        0,
 
                       borderBottom:
                         '1px solid #f1f5f9',
@@ -1000,9 +1305,11 @@ const Header = () => {
                   >
 
                     <div className="text-primary">
+
                       {getSearchIcon(
                         item.route
                       )}
+
                     </div>
 
                     <div>
@@ -1011,13 +1318,16 @@ const Header = () => {
                         style={{
                           fontWeight:
                             600,
+
                           fontSize:
                             '14px',
                         }}
                       >
+
                         {
                           item.title
                         }
+
                       </div>
 
                       <div
@@ -1027,9 +1337,11 @@ const Header = () => {
                             '12px',
                         }}
                       >
+
                         {
                           item.subtitle
                         }
+
                       </div>
 
                     </div>
@@ -1042,7 +1354,9 @@ const Header = () => {
             ) : (
 
               <div className="p-3 text-muted small">
+
                 Nenhum resultado encontrado.
+
               </div>
 
             )}
@@ -1054,7 +1368,7 @@ const Header = () => {
       </div>
 
       {/* ==================================================
-          AÇÕES DO HEADER
+          AÇÕES
          ================================================== */}
       <div className="topbar-actions">
 
@@ -1084,11 +1398,15 @@ const Header = () => {
             }}
           >
 
-            <Bell size={20} />
+            <Bell
+              size={20}
+            />
 
             {pendingNotifications >
               0 && (
+
               <span className="notification-dot" />
+
             )}
 
           </button>
@@ -1101,7 +1419,8 @@ const Header = () => {
                 position:
                   'absolute',
 
-                right: 0,
+                right:
+                  0,
 
                 top:
                   'calc(100% + 12px)',
@@ -1167,7 +1486,8 @@ const Header = () => {
                       width:
                         '100%',
 
-                      border: 0,
+                      border:
+                        0,
 
                       borderBottom:
                         '1px solid #f1f5f9',
@@ -1190,9 +1510,11 @@ const Header = () => {
                   >
 
                     <div>
+
                       {getNotificationIcon(
                         notification.type
                       )}
+
                     </div>
 
                     <div>
@@ -1201,13 +1523,16 @@ const Header = () => {
                         style={{
                           fontWeight:
                             600,
+
                           fontSize:
                             '13px',
                         }}
                       >
+
                         {
                           notification.title
                         }
+
                       </div>
 
                       <div
@@ -1217,9 +1542,11 @@ const Header = () => {
                             '12px',
                         }}
                       >
+
                         {
                           notification.description
                         }
+
                       </div>
 
                     </div>
@@ -1236,7 +1563,7 @@ const Header = () => {
         </div>
 
         {/* ==================================================
-            PERFIL
+            PERFIL DO OPERADOR
            ================================================== */}
         <div
           style={{
@@ -1259,32 +1586,65 @@ const Header = () => {
               );
             }}
             style={{
-              border: 0,
+              border:
+                0,
+
               background:
                 'transparent',
+
               cursor:
                 'pointer',
             }}
           >
 
-            <div className="user-avatar">
-              UA
+            {/*
+             * Avatar do operador.
+             *
+             * O capacete reforça visualmente
+             * o contexto industrial.
+             */}
+            <div
+              className="user-avatar"
+              title="Operador do Sistema"
+              style={{
+                fontSize:
+                  '20px',
+
+                background:
+                  'linear-gradient(135deg, #facc15, #f59e0b)',
+
+                display:
+                  'flex',
+
+                alignItems:
+                  'center',
+
+                justifyContent:
+                  'center',
+              }}
+            >
+
+              👷‍♂️
+
             </div>
 
             <div className="user-info">
 
               <strong>
-                Usuário APS
+                {displayName}
               </strong>
 
               <span>
-                Operador
+                {displayRole}
               </span>
 
             </div>
 
           </button>
 
+          {/* ==================================================
+              MENU DO PERFIL
+             ================================================== */}
           {profileOpen && (
 
             <div
@@ -1293,13 +1653,14 @@ const Header = () => {
                 position:
                   'absolute',
 
-                right: 0,
+                right:
+                  0,
 
                 top:
                   'calc(100% + 12px)',
 
                 width:
-                  '260px',
+                  '270px',
 
                 background:
                   '#ffffff',
@@ -1308,7 +1669,7 @@ const Header = () => {
                   '1px solid #e5e7eb',
 
                 borderRadius:
-                  '10px',
+                  '12px',
 
                 zIndex:
                   2000,
@@ -1318,32 +1679,71 @@ const Header = () => {
               }}
             >
 
+              {/* CABEÇALHO DO PERFIL */}
               <div className="p-3 border-bottom text-center">
 
                 <div
                   className="user-avatar mx-auto mb-2"
+                  title="Operador do Sistema"
                   style={{
                     width:
-                      '46px',
+                      '52px',
+
                     height:
-                      '46px',
+                      '52px',
+
+                    fontSize:
+                      '25px',
+
+                    background:
+                      'linear-gradient(135deg, #facc15, #f59e0b)',
+
+                    display:
+                      'flex',
+
+                    alignItems:
+                      'center',
+
+                    justifyContent:
+                      'center',
                   }}
                 >
-                  UA
+
+                  👷‍♂️
+
                 </div>
 
                 <strong>
-                  Usuário APS
+                  {displayName}
                 </strong>
 
                 <div className="text-muted small">
-                  Operador do Sistema
+
+                  {displayRole}
+                  {' do Sistema'}
+
+                </div>
+
+                <div
+                  className="text-muted"
+                  style={{
+                    fontSize:
+                      '11px',
+
+                    marginTop:
+                      '2px',
+                  }}
+                >
+
+                  @{displayUsername}
+
                 </div>
 
               </div>
 
               <div className="p-2">
 
+                {/* PERFIL */}
                 <div className="d-flex align-items-center gap-2 p-2">
 
                   <UserRound
@@ -1358,13 +1758,14 @@ const Header = () => {
                     </div>
 
                     <div className="text-muted small">
-                      Operador
+                      {displayRole}
                     </div>
 
                   </div>
 
                 </div>
 
+                {/* SISTEMA */}
                 <div className="d-flex align-items-center gap-2 p-2">
 
                   <Factory
@@ -1386,6 +1787,7 @@ const Header = () => {
 
                 </div>
 
+                {/* SESSÃO */}
                 <div className="d-flex align-items-center gap-2 p-2">
 
                   <CircleUserRound
@@ -1399,10 +1801,33 @@ const Header = () => {
                     </div>
 
                     <div className="text-muted small">
-                      Usuário local
+                      Sessão autenticada
                     </div>
 
                   </div>
+
+                </div>
+
+                {/* ==================================================
+                    SAIR DO SISTEMA
+                   ================================================== */}
+                <div className="border-top mt-2 pt-2">
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-danger btn-sm w-100 d-flex align-items-center justify-content-center gap-2"
+                    onClick={
+                      handleLogout
+                    }
+                  >
+
+                    <LogOut
+                      size={16}
+                    />
+
+                    Sair do sistema
+
+                  </button>
 
                 </div>
 

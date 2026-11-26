@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import {
   CheckCircle2,
   ClipboardPlus,
@@ -11,6 +12,7 @@ import {
 /* ============================================================
  * TIPOS DO MÓDULO DE MANUTENÇÃO
  * ============================================================ */
+
 interface MaintenanceMachine {
   id: number;
   code: string;
@@ -26,7 +28,9 @@ interface MaintenancePanelProps {
   onMaintenanceCompleted?: (machineId: number) => void;
 }
 
-type MaintenanceType = 'Corretiva' | 'Preventiva';
+type MaintenanceType =
+  | 'Corretiva'
+  | 'Preventiva';
 
 type MaintenanceStatus =
   | 'Aberto'
@@ -50,7 +54,8 @@ interface MaintenanceTicket {
 
   type: MaintenanceType;
 
-  classification: MaintenanceClassification;
+  classification:
+    MaintenanceClassification;
 
   openedBy: string;
 
@@ -74,6 +79,14 @@ interface MaintenanceTicket {
   completedAt?: string;
 }
 
+/*
+ * IMPORTANTE:
+ *
+ * Todos os chamados continuam salvos no navegador
+ * através desta mesma chave.
+ *
+ * Nenhum chamado concluído será apagado.
+ */
 const STORAGE_KEY =
   'aps-industrial-maintenance-tickets';
 
@@ -83,26 +96,44 @@ const MaintenancePanel = ({
   onMaintenanceStarted,
   onMaintenanceCompleted,
 }: MaintenancePanelProps) => {
+
+  /*
+   * ========================================================
+   * CHAMADOS
+   * ========================================================
+   */
   const [
     tickets,
     setTickets,
-  ] = useState<MaintenanceTicket[]>([]);
+  ] =
+    useState<
+      MaintenanceTicket[]
+    >([]);
 
+  /*
+   * ========================================================
+   * MODAL
+   * ========================================================
+   */
   const [
     modalOpen,
     setModalOpen,
-  ] = useState(false);
+  ] =
+    useState(false);
 
   const [
     selectedMachine,
     setSelectedMachine,
-  ] = useState<MaintenanceMachine | null>(
-    null
-  );
+  ] =
+    useState<
+      MaintenanceMachine | null
+    >(null);
 
-  /* ========================================================
+  /*
+   * ========================================================
    * CAMPOS DO FORMULÁRIO
-   * ======================================================== */
+   * ========================================================
+   */
   const [
     type,
     setType,
@@ -173,13 +204,17 @@ const MaintenancePanel = ({
   ] =
     useState('');
 
-  /* ========================================================
+  /*
+   * ========================================================
    * RECUPERA OS CHAMADOS SALVOS
    *
-   * Também normaliza chamados criados por versões anteriores.
-   * ======================================================== */
+   * Também normaliza chamados criados
+   * por versões anteriores.
+   * ========================================================
+   */
   useEffect(() => {
     try {
+
       const stored =
         localStorage.getItem(
           STORAGE_KEY
@@ -279,12 +314,9 @@ const MaintenancePanel = ({
       /*
        * IMPORTANTE:
        *
-       * Se a página for atualizada enquanto já existe
-       * um chamado "Em Manutenção", o mapa também
-       * precisa recuperar esse estado.
-       *
-       * Isso impede que o chamado fique azul na tabela
-       * e a máquina continue vermelha no mapa.
+       * Se a página for atualizada enquanto
+       * já existe um chamado "Em Manutenção",
+       * o mapa também recupera esse estado.
        */
       const activeMaintenance =
         normalized.find(
@@ -302,21 +334,27 @@ const MaintenancePanel = ({
           activeMaintenance.machineId
         );
       }
+
     } catch (error) {
+
       console.error(
         'Erro ao carregar chamados:',
         error
       );
+
     }
   }, []);
 
-  /* ========================================================
+  /*
+   * ========================================================
    * SALVA OS CHAMADOS
-   * ======================================================== */
+   * ========================================================
+   */
   const saveTickets = (
     updated:
       MaintenanceTicket[]
   ) => {
+
     setTickets(
       updated
     );
@@ -329,11 +367,14 @@ const MaintenancePanel = ({
     );
   };
 
-  /* ========================================================
+  /*
+   * ========================================================
    * DATA/HORA ATUAIS
-   * ======================================================== */
+   * ========================================================
+   */
   const getCurrentDate =
     () => {
+
       const now =
         new Date();
 
@@ -361,6 +402,7 @@ const MaintenancePanel = ({
 
   const getCurrentTime =
     () => {
+
       const now =
         new Date();
 
@@ -383,9 +425,11 @@ const MaintenancePanel = ({
       return `${hours}:${minutes}`;
     };
 
-  /* ========================================================
+  /*
+   * ========================================================
    * ABRE O FORMULÁRIO
-   * ======================================================== */
+   * ========================================================
+   */
   const openTicket = (
     machine:
       MaintenanceMachine,
@@ -393,6 +437,7 @@ const MaintenancePanel = ({
     maintenanceType:
       MaintenanceType
   ) => {
+
     setSelectedMachine(
       machine
     );
@@ -425,6 +470,7 @@ const MaintenancePanel = ({
       maintenanceType ===
       'Corretiva'
     ) {
+
       setClassification(
         'Crítico'
       );
@@ -436,7 +482,9 @@ const MaintenancePanel = ({
       setDescription(
         'Falha detectada durante a operação do equipamento.'
       );
+
     } else {
+
       setClassification(
         'Médio'
       );
@@ -448,6 +496,7 @@ const MaintenancePanel = ({
       setDescription(
         'Manutenção preventiva programada para o equipamento.'
       );
+
     }
 
     setModalOpen(
@@ -455,14 +504,17 @@ const MaintenancePanel = ({
     );
   };
 
-  /* ========================================================
+  /*
+   * ========================================================
    * SUBMETER CHAMADO
    *
    * Corretiva -> Aberto
    * Preventiva -> Programada
-   * ======================================================== */
+   * ========================================================
+   */
   const handleSubmit =
     () => {
+
       setFormError('');
 
       if (
@@ -474,6 +526,7 @@ const MaintenancePanel = ({
       if (
         !openedBy.trim()
       ) {
+
         setFormError(
           'Informe o nome da pessoa que abriu o chamado.'
         );
@@ -485,6 +538,7 @@ const MaintenancePanel = ({
         !problemDate ||
         !problemTime
       ) {
+
         setFormError(
           'Informe a data e a hora do problema.'
         );
@@ -495,6 +549,7 @@ const MaintenancePanel = ({
       if (
         !problemType.trim()
       ) {
+
         setFormError(
           'Informe o tipo do problema.'
         );
@@ -505,6 +560,7 @@ const MaintenancePanel = ({
       if (
         !responsible.trim()
       ) {
+
         setFormError(
           'Informe o responsável pelo atendimento.'
         );
@@ -515,6 +571,7 @@ const MaintenancePanel = ({
       if (
         !estimatedActionTime
       ) {
+
         setFormError(
           'Informe o tempo de atuação previsto.'
         );
@@ -590,7 +647,8 @@ const MaintenancePanel = ({
       );
     };
 
-  /* ========================================================
+  /*
+   * ========================================================
    * INICIAR MANUTENÇÃO
    *
    * Aberto / Programada
@@ -598,11 +656,14 @@ const MaintenancePanel = ({
    * Em Manutenção
    *
    * IMPORTANTE:
-   * avisa o FactoryMap para trocar o vermelho pelo azul.
-   * ======================================================== */
+   * avisa o FactoryMap para trocar
+   * o vermelho pelo azul.
+   * ========================================================
+   */
   const startMaintenance = (
     ticketId: number
   ) => {
+
     const selectedTicket =
       tickets.find(
         ticket =>
@@ -651,18 +712,22 @@ const MaintenancePanel = ({
     );
   };
 
-  /* ========================================================
+  /*
+   * ========================================================
    * CONCLUIR MANUTENÇÃO
    *
    * Em Manutenção
    *      ↓
    * Concluído
    *
-   * Ao concluir, o mapa volta a usar o status real da API.
-   * ======================================================== */
+   * Ao concluir, o mapa volta
+   * a usar o status real da API.
+   * ========================================================
+   */
   const completeTicket = (
     ticketId: number
   ) => {
+
     const selectedTicket =
       tickets.find(
         ticket =>
@@ -718,11 +783,18 @@ const MaintenancePanel = ({
     );
   };
 
+  /*
+   * ========================================================
+   * CORES DAS CLASSIFICAÇÕES
+   * ========================================================
+   */
   const getClassificationClass = (
     value:
       MaintenanceClassification
   ) => {
+
     switch (value) {
+
       case 'Baixo':
         return 'bg-success-subtle text-success';
 
@@ -743,11 +815,18 @@ const MaintenancePanel = ({
     }
   };
 
+  /*
+   * ========================================================
+   * CORES DOS STATUS
+   * ========================================================
+   */
   const getStatusClass = (
     status:
       MaintenanceStatus
   ) => {
+
     switch (status) {
+
       case 'Aberto':
         return 'bg-warning-subtle text-warning-emphasis';
 
@@ -765,10 +844,16 @@ const MaintenancePanel = ({
     }
   };
 
+  /*
+   * ========================================================
+   * FORMATA DATA DA OCORRÊNCIA
+   * ========================================================
+   */
   const formatProblemDate = (
     ticket:
       MaintenanceTicket
   ) => {
+
     if (
       !ticket.problemDate
     ) {
@@ -802,9 +887,15 @@ const MaintenancePanel = ({
     );
   };
 
+  /*
+   * ========================================================
+   * FORMATA DATA/HORA
+   * ========================================================
+   */
   const formatDateTime = (
     value?: string
   ) => {
+
     if (!value) {
       return '-';
     }
@@ -823,8 +914,34 @@ const MaintenancePanel = ({
     );
   };
 
+  /*
+   * ========================================================
+   * CHAMADOS ATIVOS
+   * ========================================================
+   *
+   * IMPORTANTE:
+   *
+   * A tela principal mostra somente:
+   *
+   * - Aberto
+   * - Programada
+   * - Em Manutenção
+   *
+   * Chamados concluídos NÃO são apagados.
+   *
+   * Eles continuam no localStorage e serão
+   * apresentados na tela Histórico de Chamados.
+   */
+  const activeTickets =
+    tickets.filter(
+      ticket =>
+        ticket.status !==
+        'Concluído'
+    );
+
   return (
     <>
+
       {/* ==================================================
           ALERTA DE FALHA
          ================================================== */}
@@ -938,21 +1055,68 @@ const MaintenancePanel = ({
       )}
 
       {/* ==================================================
-          TABELA DOS CHAMADOS
+          TABELA DOS CHAMADOS ATIVOS
          ================================================== */}
-      {tickets.length > 0 && (
+      {activeTickets.length >
+        0 && (
 
-        <div className="border rounded mt-3">
+        <div className="border rounded mt-3 bg-white">
 
           <div className="p-3 border-bottom">
 
-            <h6 className="fw-bold mb-1">
-              Chamados de Manutenção
-            </h6>
+            <div className="d-flex align-items-center gap-2">
 
-            <small className="text-muted">
-              Controle e acompanhamento dos atendimentos da fábrica.
-            </small>
+              <div
+                style={{
+                  width:
+                    '42px',
+
+                  height:
+                    '42px',
+
+                  minWidth:
+                    '42px',
+
+                  borderRadius:
+                    '50%',
+
+                  background:
+                    'linear-gradient(135deg, #dbeafe, #93c5fd)',
+
+                  display:
+                    'flex',
+
+                  alignItems:
+                    'center',
+
+                  justifyContent:
+                    'center',
+
+                  fontSize:
+                    '22px',
+
+                  border:
+                    '1px solid #bfdbfe',
+                }}
+              >
+                🧑‍🔧
+              </div>
+
+              <div>
+
+                <h6 className="fw-bold mb-1">
+                  Chamados de Manutenção
+                </h6>
+
+                <small className="text-muted">
+                  Chamados abertos, programados e em execução.
+                  {' '}
+                  Os concluídos permanecem salvos no histórico.
+                </small>
+
+              </div>
+
+            </div>
 
           </div>
 
@@ -1010,7 +1174,7 @@ const MaintenancePanel = ({
 
               <tbody>
 
-                {tickets.map(
+                {activeTickets.map(
                   ticket => (
 
                     <tr
@@ -1019,6 +1183,7 @@ const MaintenancePanel = ({
                       }
                     >
 
+                      {/* CHAMADO */}
                       <td>
 
                         <strong>
@@ -1037,6 +1202,7 @@ const MaintenancePanel = ({
 
                       </td>
 
+                      {/* MÁQUINA */}
                       <td>
 
                         <strong>
@@ -1049,6 +1215,7 @@ const MaintenancePanel = ({
 
                       </td>
 
+                      {/* CLASSIFICAÇÃO */}
                       <td>
 
                         <span
@@ -1063,6 +1230,7 @@ const MaintenancePanel = ({
 
                       </td>
 
+                      {/* PROBLEMA */}
                       <td>
 
                         <div>
@@ -1079,32 +1247,102 @@ const MaintenancePanel = ({
 
                       </td>
 
+                      {/* ==================================================
+                          RESPONSÁVEL
+
+                          🧑‍🔧 = profissional de manutenção
+                          👷 = operador que abriu o chamado
+                         ================================================== */}
                       <td>
 
-                        <strong>
-                          {ticket.responsible}
-                        </strong>
+                        <div className="d-flex align-items-center gap-2">
 
-                        <div className="small text-muted">
+                          <div
+                            title="Profissional de manutenção"
+                            style={{
+                              width:
+                                '38px',
 
-                          Aberto por:
-                          {' '}
-                          {ticket.openedBy}
+                              height:
+                                '38px',
+
+                              minWidth:
+                                '38px',
+
+                              borderRadius:
+                                '50%',
+
+                              display:
+                                'flex',
+
+                              alignItems:
+                                'center',
+
+                              justifyContent:
+                                'center',
+
+                              background:
+                                'linear-gradient(135deg, #dbeafe, #93c5fd)',
+
+                              border:
+                                '1px solid #bfdbfe',
+
+                              fontSize:
+                                '20px',
+
+                              boxShadow:
+                                '0 2px 6px rgba(37, 99, 235, 0.15)',
+                            }}
+                          >
+                            🧑‍🔧
+                          </div>
+
+                          <div>
+
+                            <strong>
+                              {ticket.responsible}
+                            </strong>
+
+                            <div className="small text-muted d-flex align-items-center gap-1">
+
+                              <span
+                                title="Operador que abriu o chamado"
+                                aria-hidden="true"
+                              >
+                                👷
+                              </span>
+
+                              <span>
+                                Aberto por:
+                                {' '}
+                                {ticket.openedBy}
+                              </span>
+
+                            </div>
+
+                          </div>
 
                         </div>
 
                       </td>
 
+                      {/* OCORRÊNCIA */}
                       <td>
+
                         {formatProblemDate(
                           ticket
                         )}
+
                       </td>
 
+                      {/* TEMPO */}
                       <td>
+
                         {ticket.estimatedActionTime}
+
                       </td>
 
+                      {/* STATUS */}
                       <td>
 
                         <span
@@ -1119,11 +1357,13 @@ const MaintenancePanel = ({
 
                       </td>
 
+                      {/* ATENDIMENTO */}
                       <td>
 
                         {ticket.startedAt ? (
 
                           <>
+
                             <small className="d-block text-muted">
                               Início
                             </small>
@@ -1133,6 +1373,7 @@ const MaintenancePanel = ({
                                 ticket.startedAt
                               )}
                             </small>
+
                           </>
 
                         ) : (
@@ -1143,24 +1384,9 @@ const MaintenancePanel = ({
 
                         )}
 
-                        {ticket.completedAt && (
-
-                          <>
-                            <small className="d-block text-muted mt-1">
-                              Conclusão
-                            </small>
-
-                            <small className="text-success fw-semibold">
-                              {formatDateTime(
-                                ticket.completedAt
-                              )}
-                            </small>
-                          </>
-
-                        )}
-
                       </td>
 
+                      {/* AÇÃO */}
                       <td className="text-end">
 
                         {(
@@ -1215,22 +1441,6 @@ const MaintenancePanel = ({
 
                         )}
 
-                        {ticket.status ===
-                          'Concluído' && (
-
-                          <span className="text-success fw-semibold small">
-
-                            <CheckCircle2
-                              size={15}
-                              className="me-1"
-                            />
-
-                            Finalizado
-
-                          </span>
-
-                        )}
-
                       </td>
 
                     </tr>
@@ -1249,6 +1459,84 @@ const MaintenancePanel = ({
       )}
 
       {/* ==================================================
+          NENHUM CHAMADO PENDENTE
+
+          Se existem chamados no localStorage,
+          mas todos estão concluídos, mostramos
+          uma mensagem positiva.
+         ================================================== */}
+      {tickets.length >
+        0 &&
+        activeTickets.length ===
+          0 && (
+
+        <div className="alert alert-success mt-3 mb-0">
+
+          <div className="d-flex align-items-center gap-3">
+
+            <div
+              style={{
+                width:
+                  '42px',
+
+                height:
+                  '42px',
+
+                minWidth:
+                  '42px',
+
+                borderRadius:
+                  '50%',
+
+                display:
+                  'flex',
+
+                alignItems:
+                  'center',
+
+                justifyContent:
+                  'center',
+
+                background:
+                  '#dcfce7',
+
+                fontSize:
+                  '21px',
+              }}
+            >
+              🧑‍🔧
+            </div>
+
+            <div>
+
+              <div className="d-flex align-items-center gap-2">
+
+                <CheckCircle2
+                  size={18}
+                />
+
+                <strong>
+                  Nenhum chamado pendente.
+                </strong>
+
+              </div>
+
+              <div className="small mt-1">
+
+                Todos os chamados registrados foram concluídos.
+                Os registros continuam armazenados no histórico.
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+      {/* ==================================================
           MODAL DO CHAMADO
          ================================================== */}
       {modalOpen &&
@@ -1259,7 +1547,8 @@ const MaintenancePanel = ({
             position:
               'fixed',
 
-            inset: 0,
+            inset:
+              0,
 
             background:
               'rgba(15, 23, 42, 0.55)',
@@ -1301,23 +1590,65 @@ const MaintenancePanel = ({
             }}
           >
 
-            {/* CABEÇALHO */}
+            {/* ==================================================
+                CABEÇALHO DO MODAL
+               ================================================== */}
             <div className="d-flex justify-content-between align-items-center border-bottom p-3">
 
-              <div>
+              <div className="d-flex align-items-center gap-3">
 
-                <h5 className="fw-bold mb-1">
+                <div
+                  style={{
+                    width:
+                      '44px',
 
-                  {type ===
-                  'Corretiva'
-                    ? 'Abrir Chamado de Manutenção'
-                    : 'Programar Manutenção Preventiva'}
+                    height:
+                      '44px',
 
-                </h5>
+                    minWidth:
+                      '44px',
 
-                <small className="text-muted">
-                  Registro de ocorrência industrial
-                </small>
+                    borderRadius:
+                      '50%',
+
+                    display:
+                      'flex',
+
+                    alignItems:
+                      'center',
+
+                    justifyContent:
+                      'center',
+
+                    background:
+                      type ===
+                      'Corretiva'
+                        ? '#fee2e2'
+                        : '#dbeafe',
+
+                    fontSize:
+                      '22px',
+                  }}
+                >
+                  🧑‍🔧
+                </div>
+
+                <div>
+
+                  <h5 className="fw-bold mb-1">
+
+                    {type ===
+                    'Corretiva'
+                      ? 'Abrir Chamado de Manutenção'
+                      : 'Programar Manutenção Preventiva'}
+
+                  </h5>
+
+                  <small className="text-muted">
+                    Registro de ocorrência industrial
+                  </small>
+
+                </div>
 
               </div>
 
@@ -1331,13 +1662,17 @@ const MaintenancePanel = ({
                 }
               >
 
-                <X size={18} />
+                <X
+                  size={18}
+                />
 
               </button>
 
             </div>
 
-            {/* FORMULÁRIO */}
+            {/* ==================================================
+                FORMULÁRIO
+               ================================================== */}
             <div className="p-4">
 
               {formError && (
@@ -1350,6 +1685,7 @@ const MaintenancePanel = ({
 
               <div className="row g-3">
 
+                {/* MÁQUINA */}
                 <div className="col-md-6">
 
                   <label className="form-label fw-semibold">
@@ -1366,6 +1702,7 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* TIPO */}
                 <div className="col-md-6">
 
                   <label className="form-label fw-semibold">
@@ -1374,12 +1711,15 @@ const MaintenancePanel = ({
 
                   <input
                     className="form-control"
-                    value={type}
+                    value={
+                      type
+                    }
                     disabled
                   />
 
                 </div>
 
+                {/* CLASSIFICAÇÃO */}
                 <div className="col-md-6">
 
                   <label className="form-label fw-semibold">
@@ -1393,6 +1733,7 @@ const MaintenancePanel = ({
                     }
                     onChange={
                       event => {
+
                         const value =
                           event.target.value;
 
@@ -1408,6 +1749,7 @@ const MaintenancePanel = ({
                           value ===
                             'Crítico Emergencial'
                         ) {
+
                           setClassification(
                             value
                           );
@@ -1440,10 +1782,17 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* QUEM ABRIU */}
                 <div className="col-md-6">
 
                   <label className="form-label fw-semibold">
+
+                    <span className="me-1">
+                      👷
+                    </span>
+
                     Nome de quem abriu
+
                   </label>
 
                   <input
@@ -1462,6 +1811,7 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* DATA */}
                 <div className="col-md-3">
 
                   <label className="form-label fw-semibold">
@@ -1484,6 +1834,7 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* HORA */}
                 <div className="col-md-3">
 
                   <label className="form-label fw-semibold">
@@ -1506,6 +1857,7 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* PROBLEMA */}
                 <div className="col-md-6">
 
                   <label className="form-label fw-semibold">
@@ -1569,10 +1921,17 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* RESPONSÁVEL */}
                 <div className="col-md-6">
 
                   <label className="form-label fw-semibold">
+
+                    <span className="me-1">
+                      🧑‍🔧
+                    </span>
+
                     Responsável pelo atendimento
+
                   </label>
 
                   <input
@@ -1592,6 +1951,7 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* TEMPO */}
                 <div className="col-md-6">
 
                   <label className="form-label fw-semibold">
@@ -1647,6 +2007,7 @@ const MaintenancePanel = ({
 
                 </div>
 
+                {/* DESCRIÇÃO */}
                 <div className="col-12">
 
                   <label className="form-label fw-semibold">
@@ -1674,7 +2035,9 @@ const MaintenancePanel = ({
 
             </div>
 
-            {/* BOTÕES */}
+            {/* ==================================================
+                BOTÕES
+               ================================================== */}
             <div className="border-top p-3 d-flex justify-content-end gap-2">
 
               <button
@@ -1686,7 +2049,9 @@ const MaintenancePanel = ({
                   )
                 }
               >
+
                 Cancelar
+
               </button>
 
               <button

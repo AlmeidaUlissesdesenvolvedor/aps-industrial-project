@@ -1,6 +1,15 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+} from 'react-router-dom';
 
 import MainLayout from './layouts/MainLayout';
+
+import ProtectedRoute from './components/ProtectedRoute';
+
+import Login from './pages/Login';
 
 import Dashboard from './pages/Dashboard';
 import Products from './pages/Products';
@@ -11,136 +20,203 @@ import BOM from './pages/BOM';
 import Machines from './pages/Machines';
 import Schedules from './pages/Schedules';
 
-// Página responsável pelo CRUD das operações industriais.
 import Operations from './pages/Operations';
 
-// Página responsável por associar máquinas às operações produtivas.
 import MachineOperations from './pages/MachineOperations';
 
-// Página responsável pelas conexões entre máquinas.
 import Connections from './pages/Connections';
 
-// Página responsável pelo Grafo Industrial.
 import Graph from './pages/Graph';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
+
 import './App.css';
 
 function App() {
   return (
     <BrowserRouter>
+
       <Routes>
 
-        {/*
-          Todas as páginas abaixo utilizam o MainLayout.
+        {/* ==================================================
+            LOGIN
 
-          Isso mantém Sidebar, conteúdo principal
-          e estrutura visual iguais em todo o sistema.
-        */}
-        <Route element={<MainLayout />}>
+            Esta é a única página pública do sistema.
+           ================================================== */}
+        <Route
+          path="/login"
+          element={
+            <Login />
+          }
+        />
 
-          {/* ==============================
-              VISÃO GERAL
-              ============================== */}
-          <Route
-            path="/"
-            element={<Dashboard />}
-          />
+        {/* ==================================================
+            ROTAS PROTEGIDAS
 
-          {/* ==============================
-              PRODUTOS
-              ============================== */}
-          <Route
-            path="/products"
-            element={<Products />}
-          />
+            Sem sessão válida, ProtectedRoute
+            envia o usuário automaticamente para /login.
+           ================================================== */}
+        <Route
+          element={
+            <ProtectedRoute />
+          }
+        >
 
-          {/* ==============================
-              MATERIAIS
-              ============================== */}
-          <Route
-            path="/materials"
-            element={<Materials />}
-          />
+          {/*
+            Todas as páginas internas utilizam
+            o MainLayout.
 
-          {/* ==============================
-              BOM
-              ============================== */}
+            Assim continuamos utilizando:
+            Sidebar + Header + conteúdo.
+          */}
           <Route
-            path="/bom"
-            element={<BOM />}
-          />
+            element={
+              <MainLayout />
+            }
+          >
 
-          {/* ==============================
-              PLANEJAMENTO
-              ============================== */}
-          {/* Planejamento integrado da produção */}
-          <Route
-            path="/planning"
-            element={<Planning />}
-          />
-            
-          {/* ==============================
-              PROGRAMAÇÃO
-              ============================== */}
-          {/* Programação das Ordens de Produção */}
-          <Route
-            path="/schedules"
-            element={<Schedules />}
-          />
+            {/* ==============================
+                VISÃO GERAL
+                ============================== */}
+            <Route
+              path="/"
+              element={
+                <Dashboard />
+              }
+            />
 
-          {/* ==============================
-              MÁQUINAS
-              ============================== */}
-          <Route
-            path="/machines"
-            element={<Machines />}
-          />
+            {/* ==============================
+                PRODUTOS
+                ============================== */}
+            <Route
+              path="/products"
+              element={
+                <Products />
+              }
+            />
 
-          {/* ==============================
-              OPERAÇÕES
-              ============================== */}
-          <Route
-            path="/operations"
-            element={<Operations />}
-          />
+            {/* ==============================
+                MATERIAIS
+                ============================== */}
+            <Route
+              path="/materials"
+              element={
+                <Materials />
+              }
+            />
 
-          {/* ==============================
-              MÁQUINAS X OPERAÇÕES
-              ============================== */}
-          <Route
-            path="/machine-operations"
-            element={<MachineOperations />}
-          />
+            {/* ==============================
+                BOM
+                ============================== */}
+            <Route
+              path="/bom"
+              element={
+                <BOM />
+              }
+            />
 
-          {/* ==============================
-              ORDENS DE PRODUÇÃO
-              ============================== */}
-          {/* Ordens geradas pelo Planejamento */}
-          <Route
-            path="/production-orders"
-            element={<ProductionOrders />}
-          />
+            {/* ==============================
+                PLANEJAMENTO
+                ============================== */}
+            <Route
+              path="/planning"
+              element={
+                <Planning />
+              }
+            />
 
-          {/* ==============================
-              CONEXÕES ENTRE MÁQUINAS
-              ============================== */}
-          <Route
-            path="/connections"
-            element={<Connections />}
-          />
+            {/* ==============================
+                PROGRAMAÇÃO
+                ============================== */}
+            <Route
+              path="/schedules"
+              element={
+                <Schedules />
+              }
+            />
 
-          {/* ==============================
-              GRAFO INDUSTRIAL
-              ============================== */}
-          <Route
-            path="/graph"
-            element={<Graph />}
-          />
+            {/* ==============================
+                MÁQUINAS
+                ============================== */}
+            <Route
+              path="/machines"
+              element={
+                <Machines />
+              }
+            />
+
+            {/* ==============================
+                OPERAÇÕES
+                ============================== */}
+            <Route
+              path="/operations"
+              element={
+                <Operations />
+              }
+            />
+
+            {/* ==============================
+                MÁQUINAS X OPERAÇÕES
+                ============================== */}
+            <Route
+              path="/machine-operations"
+              element={
+                <MachineOperations />
+              }
+            />
+
+            {/* ==============================
+                ORDENS DE PRODUÇÃO
+                ============================== */}
+            <Route
+              path="/production-orders"
+              element={
+                <ProductionOrders />
+              }
+            />
+
+            {/* ==============================
+                CONEXÕES ENTRE MÁQUINAS
+                ============================== */}
+            <Route
+              path="/connections"
+              element={
+                <Connections />
+              }
+            />
+
+            {/* ==============================
+                GRAFO INDUSTRIAL
+                ============================== */}
+            <Route
+              path="/graph"
+              element={
+                <Graph />
+              }
+            />
+
+            {/* ==================================================
+                ROTA NÃO ENCONTRADA
+
+                Qualquer endereço interno inexistente
+                retorna para o Dashboard.
+               ================================================== */}
+            <Route
+              path="*"
+              element={
+                <Navigate
+                  to="/"
+                  replace
+                />
+              }
+            />
+
+          </Route>
 
         </Route>
 
       </Routes>
+
     </BrowserRouter>
   );
 }
