@@ -15,10 +15,11 @@ import {
   Wrench,
 } from 'lucide-react';
 
-import { useNavigate } from 'react-router-dom';
+import {
+  useNavigate,
+} from 'react-router-dom';
 
 import api from '../services/api';
-import MaintenancePanel from './MaintenancePanel';
 
 import {
   getGraph,
@@ -28,6 +29,8 @@ import type {
   GraphData,
 } from '../services/graphService';
 
+import MaintenancePanel from './MaintenancePanel';
+
 /*
  * ============================================================
  * MAPA / SIMULADOR VISUAL DA FÁBRICA
@@ -36,12 +39,12 @@ import type {
  * Máquina = vértice
  * Conexão = aresta
  *
- * Verde    = Disponível
- * Amarelo  = Em Produção
- * Vermelho = Falha
- * Azul     = Manutenção
+ * Verde    = disponível
+ * Amarelo  = em produção
+ * Vermelho = falha
+ * Azul     = manutenção
  *
- * A simulação visual não altera o banco.
+ * A simulação visual NÃO altera o banco.
  * Os dados reais continuam vindo da API.
  */
 
@@ -49,7 +52,8 @@ interface FactoryMachine {
   id: number;
   code: string;
   name: string;
-  status: number | string;
+  status:
+    number | string;
   capacity: number;
 }
 
@@ -67,7 +71,9 @@ interface FactorySchedule {
 
   order?: {
     id: number;
-    status: number | string;
+
+    status:
+      number | string;
 
     product?: {
       id: number;
@@ -96,11 +102,9 @@ const FactoryMap = () => {
   const navigate =
     useNavigate();
 
-  /*
-   * ========================================================
+  /* ========================================================
    * DADOS DA API
-   * ========================================================
-   */
+   * ======================================================== */
 
   const [
     graph,
@@ -139,11 +143,9 @@ const FactoryMap = () => {
   ] =
     useState('');
 
-  /*
-   * ========================================================
-   * SIMULAÇÃO
-   * ========================================================
-   */
+  /* ========================================================
+   * ESTADOS DA SIMULAÇÃO
+   * ======================================================== */
 
   const [
     flowRunning,
@@ -179,11 +181,16 @@ const FactoryMap = () => {
       number | null
     >(null);
 
-  /*
-   * ========================================================
-   * STATUS DA ORDEM
-   * ========================================================
-   */
+  /* ========================================================
+   * NORMALIZA STATUS DAS ORDENS
+   *
+   * Created      = 0
+   * Planned      = 1
+   * InProduction = 2
+   * Completed    = 3
+   * Delayed      = 4
+   * ======================================================== */
+
   const normalizeOrderStatus = (
     status:
       | number
@@ -224,15 +231,17 @@ const FactoryMap = () => {
     }
   };
 
-  /*
-   * ========================================================
-   * CARREGAR MAPA
-   * ========================================================
-   */
+  /* ========================================================
+   * CARREGA GRAFO, MÁQUINAS E PROGRAMAÇÕES
+   * ======================================================== */
+
   const loadFactoryMap =
     async () => {
       try {
-        setLoading(true);
+        setLoading(
+          true
+        );
+
         setError('');
 
         const [
@@ -278,17 +287,21 @@ const FactoryMap = () => {
             machineList[0].id
           );
         }
-      } catch (error) {
+      } catch (
+        loadError
+      ) {
         console.error(
           'Erro ao carregar mapa:',
-          error
+          loadError
         );
 
         setError(
           'Não foi possível carregar o mapa da fábrica.'
         );
       } finally {
-        setLoading(false);
+        setLoading(
+          false
+        );
       }
     };
 
@@ -296,11 +309,12 @@ const FactoryMap = () => {
     loadFactoryMap();
   }, []);
 
-  /*
-   * ========================================================
+  /* ========================================================
    * PRODUÇÃO REAL
-   * ========================================================
-   */
+   *
+   * Considera ativa a máquina cuja Ordem está Em Produção.
+   * ======================================================== */
+
   const activeSchedules =
     useMemo(
       () =>
@@ -311,14 +325,16 @@ const FactoryMap = () => {
                 ?.status
             ) === 2
         ),
-      [schedules]
+
+      [
+        schedules,
+      ]
     );
 
-  /*
-   * ========================================================
-   * ANIMAÇÃO
-   * ========================================================
-   */
+  /* ========================================================
+   * FLUXO ANIMADO
+   * ======================================================== */
+
   useEffect(() => {
     if (
       !flowRunning ||
@@ -333,19 +349,22 @@ const FactoryMap = () => {
         () => {
           setSimulationStep(
             current =>
-              (current + 1) %
+              (
+                current +
+                1
+              ) %
               graph.vertices
                 .length
           );
         },
+
         1800
       );
 
-    return () => {
+    return () =>
       window.clearInterval(
         interval
       );
-    };
   }, [
     flowRunning,
     graph.vertices.length,
@@ -353,7 +372,8 @@ const FactoryMap = () => {
 
   const simulatedMachineId =
     flowRunning &&
-    graph.vertices.length > 0
+    graph.vertices.length >
+      0
       ? graph.vertices[
           simulationStep %
             graph.vertices
@@ -361,11 +381,10 @@ const FactoryMap = () => {
         ]?.id
       : null;
 
-  /*
-   * ========================================================
-   * POSICIONAMENTO
-   * ========================================================
-   */
+  /* ========================================================
+   * POSICIONAMENTO AUTOMÁTICO NO SVG
+   * ======================================================== */
+
   const positions =
     useMemo<
       PositionedMachine[]
@@ -373,27 +392,38 @@ const FactoryMap = () => {
       const total =
         graph.vertices.length;
 
-      if (total === 0) {
+      if (
+        total === 0
+      ) {
         return [];
       }
 
-      if (total === 1) {
+      if (
+        total === 1
+      ) {
         return [
           {
             id:
               graph.vertices[0]
                 .id,
+
             x: 400,
             y: 210,
           },
         ];
       }
 
-      const centerX = 400;
-      const centerY = 210;
+      const centerX =
+        400;
 
-      const radiusX = 275;
-      const radiusY = 135;
+      const centerY =
+        210;
+
+      const radiusX =
+        275;
+
+      const radiusY =
+        135;
 
       return graph.vertices.map(
         (
@@ -402,9 +432,11 @@ const FactoryMap = () => {
         ) => {
           const angle =
             Math.PI +
-            (2 *
+            (
+              2 *
               Math.PI *
-              index) /
+              index
+            ) /
               total;
 
           return {
@@ -458,16 +490,46 @@ const FactoryMap = () => {
         machineId
     );
 
-  /*
-   * ========================================================
-   * ESTADO VISUAL
-   * ========================================================
-   */
+  /* ========================================================
+   * ESTADO VISUAL DA MÁQUINA
+   *
+   * IMPORTANTE:
+   * manutenção tem prioridade visual sobre falha.
+   * ======================================================== */
+
   const getMachineState = (
     machineId: number
   ): MachineVisualState => {
     /*
-     * FALHA
+     * 1. EM MANUTENÇÃO
+     */
+    if (
+      maintenanceMachineId ===
+      machineId
+    ) {
+      return {
+        label:
+          'EM MANUTENÇÃO',
+
+        background:
+          '#eff6ff',
+
+        border:
+          '#3b82f6',
+
+        statusColor:
+          '#2563eb',
+
+        active:
+          true,
+
+        description:
+          'Atendimento em execução',
+      };
+    }
+
+    /*
+     * 2. FALHA
      */
     if (
       failedMachineId ===
@@ -486,7 +548,8 @@ const FactoryMap = () => {
         statusColor:
           '#dc2626',
 
-        active: true,
+        active:
+          true,
 
         description:
           'Equipamento indisponível',
@@ -494,41 +557,16 @@ const FactoryMap = () => {
     }
 
     /*
-     * MANUTENÇÃO
-     */
-    if (
-      maintenanceMachineId ===
-      machineId
-    ) {
-      return {
-        label:
-          'MANUTENÇÃO',
-
-        background:
-          '#eff6ff',
-
-        border:
-          '#3b82f6',
-
-        statusColor:
-          '#2563eb',
-
-        active: true,
-
-        description:
-          'Preventiva programada',
-      };
-    }
-
-    /*
-     * PRODUÇÃO REAL
+     * 3. PRODUÇÃO REAL
      */
     const activeSchedule =
       getActiveSchedule(
         machineId
       );
 
-    if (activeSchedule) {
+    if (
+      activeSchedule
+    ) {
       return {
         label:
           'EM PRODUÇÃO',
@@ -542,18 +580,20 @@ const FactoryMap = () => {
         statusColor:
           '#d97706',
 
-        active: true,
+        active:
+          true,
 
         description:
           activeSchedule
-            .operation?.name
+            .operation
+            ?.name
             ? `${activeSchedule.operation.name} • Ordem #${activeSchedule.orderId}`
             : `Ordem #${activeSchedule.orderId}`,
       };
     }
 
     /*
-     * PRODUÇÃO SIMULADA
+     * 4. PRODUÇÃO SIMULADA
      */
     if (
       simulatedMachineId ===
@@ -572,7 +612,8 @@ const FactoryMap = () => {
         statusColor:
           '#d97706',
 
-        active: true,
+        active:
+          true,
 
         description:
           'Fluxo produtivo simulado',
@@ -580,7 +621,7 @@ const FactoryMap = () => {
     }
 
     /*
-     * STATUS REAL DA MÁQUINA
+     * 5. STATUS REAL DA MÁQUINA
      */
     const machine =
       getMachine(
@@ -588,17 +629,23 @@ const FactoryMap = () => {
       );
 
     const machineStatus =
-      typeof machine?.status ===
+      typeof machine
+        ?.status ===
       'string'
-        ? machine.status.toLowerCase()
-        : machine?.status;
+        ? machine.status
+            .toLowerCase()
+        : machine
+            ?.status;
 
     const available =
-      machineStatus === 0 ||
+      machineStatus ===
+        0 ||
       machineStatus ===
         'available';
 
-    if (available) {
+    if (
+      available
+    ) {
       return {
         label:
           'DISPONÍVEL',
@@ -612,7 +659,8 @@ const FactoryMap = () => {
         statusColor:
           '#16a34a',
 
-        active: false,
+        active:
+          false,
       };
     }
 
@@ -629,15 +677,15 @@ const FactoryMap = () => {
       statusColor:
         '#dc2626',
 
-      active: false,
+      active:
+        false,
     };
   };
 
-  /*
-   * ========================================================
-   * COORDENADAS DAS ARESTAS
-   * ========================================================
-   */
+  /* ========================================================
+   * COORDENADAS DAS CONEXÕES
+   * ======================================================== */
+
   const getEdgeCoordinates = (
     fromMachineId: number,
     toMachineId: number
@@ -679,13 +727,16 @@ const FactoryMap = () => {
       return null;
     }
 
-    const offset = 82;
+    const offset =
+      82;
 
     const ux =
-      dx / distance;
+      dx /
+      distance;
 
     const uy =
-      dy / distance;
+      dy /
+      distance;
 
     return {
       x1:
@@ -705,22 +756,24 @@ const FactoryMap = () => {
         uy * offset,
 
       labelX:
-        (source.x +
-          target.x) /
+        (
+          source.x +
+          target.x
+        ) /
         2,
 
       labelY:
-        (source.y +
-          target.y) /
+        (
+          source.y +
+          target.y
+        ) /
         2,
     };
   };
 
-  /*
-   * ========================================================
-   * CONTROLES
-   * ========================================================
-   */
+  /* ========================================================
+   * CONTROLES DA SIMULAÇÃO
+   * ======================================================== */
 
   const startFlow =
     () => {
@@ -752,6 +805,10 @@ const FactoryMap = () => {
         selectedSimulationMachine
       );
 
+      /*
+       * Se estava em manutenção,
+       * remove o estado azul.
+       */
       if (
         maintenanceMachineId ===
         selectedSimulationMachine
@@ -774,6 +831,10 @@ const FactoryMap = () => {
         selectedSimulationMachine
       );
 
+      /*
+       * Uma máquina não deve ficar simultaneamente
+       * em falha e manutenção.
+       */
       if (
         failedMachineId ===
         selectedSimulationMachine
@@ -783,6 +844,68 @@ const FactoryMap = () => {
         );
       }
     };
+
+  /* ========================================================
+   * SINCRONIZAÇÃO COM OS CHAMADOS
+   * ======================================================== */
+
+  /*
+   * Quando o chamado muda para "Em Manutenção":
+   *
+   * 🔴 FALHA
+   *    ↓
+   * 🔵 EM MANUTENÇÃO
+   */
+  const handleMaintenanceStarted = (
+    machineId: number
+  ) => {
+    /*
+     * O simulador trabalha com uma ocorrência
+     * principal por vez.
+     */
+    setFailedMachineId(
+      null
+    );
+
+    setMaintenanceMachineId(
+      machineId
+    );
+
+    /*
+     * Uma máquina em manutenção não deve
+     * continuar no fluxo animado.
+     */
+    setFlowRunning(
+      false
+    );
+  };
+
+  /*
+   * Quando o chamado é concluído:
+   *
+   * 🔵 EM MANUTENÇÃO
+   *       ↓
+   * 🟢 STATUS REAL DA API
+   */
+  const handleMaintenanceCompleted = (
+    machineId: number
+  ) => {
+    setMaintenanceMachineId(
+      current =>
+        current ===
+        machineId
+          ? null
+          : current
+    );
+
+    setFailedMachineId(
+      current =>
+        current ===
+        machineId
+          ? null
+          : current
+    );
+  };
 
   const resetSimulation =
     () => {
@@ -803,13 +926,15 @@ const FactoryMap = () => {
       );
     };
 
-  /*
-   * ========================================================
+  /* ========================================================
    * LOADING
-   * ========================================================
-   */
-  if (loading) {
+   * ======================================================== */
+
+  if (
+    loading
+  ) {
     return (
+
       <div className="card border-0 shadow-sm mb-4">
 
         <div className="card-body text-center py-5">
@@ -826,16 +951,19 @@ const FactoryMap = () => {
         </div>
 
       </div>
+
     );
   }
 
-  /*
-   * ========================================================
+  /* ========================================================
    * ERRO
-   * ========================================================
-   */
-  if (error) {
+   * ======================================================== */
+
+  if (
+    error
+  ) {
     return (
+
       <div className="card border-0 shadow-sm mb-4">
 
         <div className="card-body text-danger">
@@ -850,13 +978,18 @@ const FactoryMap = () => {
         </div>
 
       </div>
+
     );
   }
 
   return (
+
     <div className="card border-0 shadow-sm mb-4">
 
-      {/* CABEÇALHO */}
+      {/* ==================================================
+          CABEÇALHO
+         ================================================== */}
+
       <div className="card-header bg-white border-0 py-3">
 
         <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
@@ -926,7 +1059,10 @@ const FactoryMap = () => {
 
       <div className="card-body">
 
-        {/* CONTROLES */}
+        {/* ==================================================
+            CONTROLES
+           ================================================== */}
+
         <div className="border rounded p-3 mb-4">
 
           <div className="d-flex align-items-center gap-2 mb-3">
@@ -1098,7 +1234,10 @@ const FactoryMap = () => {
 
         </div>
 
-        {/* LEGENDA */}
+        {/* ==================================================
+            LEGENDA
+           ================================================== */}
+
         <div className="d-flex flex-wrap gap-3 mb-3">
 
           {[
@@ -1122,28 +1261,38 @@ const FactoryMap = () => {
               'Manutenção',
             ],
           ].map(
-            item => (
+            (
+              [
+                color,
+                label,
+              ]
+            ) => (
 
               <div
                 className="d-flex align-items-center gap-2"
                 key={
-                  item[1]
+                  label
                 }
               >
 
                 <span
                   style={{
-                    width: 10,
-                    height: 10,
+                    width:
+                      10,
+
+                    height:
+                      10,
+
                     borderRadius:
                       '50%',
+
                     background:
-                      item[0],
+                      color,
                   }}
                 />
 
                 <small>
-                  {item[1]}
+                  {label}
                 </small>
 
               </div>
@@ -1162,7 +1311,10 @@ const FactoryMap = () => {
 
         </div>
 
-        {/* MAPA */}
+        {/* ==================================================
+            MAPA SVG
+           ================================================== */}
+
         <div
           style={{
             overflowX:
@@ -1211,7 +1363,10 @@ const FactoryMap = () => {
 
             </defs>
 
-            {/* CONEXÕES */}
+            {/* ==================================================
+                CONEXÕES
+               ================================================== */}
+
             {graph.edges.map(
               edge => {
                 const coordinates =
@@ -1255,7 +1410,9 @@ const FactoryMap = () => {
                     '#3b82f6';
                 }
 
-                if (blocked) {
+                if (
+                  blocked
+                ) {
                   stroke =
                     '#ef4444';
                 }
@@ -1265,6 +1422,7 @@ const FactoryMap = () => {
                   `L ${coordinates.x2} ${coordinates.y2}`;
 
                 return (
+
                   <g
                     key={
                       `${edge.fromMachineId}-${edge.toMachineId}-${edge.weight}`
@@ -1275,28 +1433,35 @@ const FactoryMap = () => {
                       x1={
                         coordinates.x1
                       }
+
                       y1={
                         coordinates.y1
                       }
+
                       x2={
                         coordinates.x2
                       }
+
                       y2={
                         coordinates.y2
                       }
+
                       stroke={
                         stroke
                       }
+
                       strokeWidth={
                         flowRunning
                           ? 4
                           : 2.5
                       }
+
                       strokeDasharray={
                         blocked
                           ? '8 6'
                           : undefined
                       }
+
                       markerEnd="url(#factory-arrow)"
                     >
 
@@ -1315,6 +1480,7 @@ const FactoryMap = () => {
 
                     </line>
 
+                    {/* PARTÍCULA DO FLUXO */}
                     {flowRunning &&
                       !blocked &&
                       !maintenanceEdge && (
@@ -1336,15 +1502,18 @@ const FactoryMap = () => {
 
                     )}
 
+                    {/* PESO DA CONEXÃO */}
                     <rect
                       x={
                         coordinates.labelX -
                         18
                       }
+
                       y={
                         coordinates.labelY -
                         13
                       }
+
                       width="36"
                       height="24"
                       rx="12"
@@ -1356,24 +1525,32 @@ const FactoryMap = () => {
                       x={
                         coordinates.labelX
                       }
+
                       y={
                         coordinates.labelY +
                         4
                       }
+
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight="700"
                       fill="#475569"
                     >
+
                       {edge.weight}
+
                     </text>
 
                   </g>
+
                 );
               }
             )}
 
-            {/* MÁQUINAS */}
+            {/* ==================================================
+                MÁQUINAS
+               ================================================== */}
+
             {graph.vertices.map(
               vertex => {
                 const position =
@@ -1398,48 +1575,49 @@ const FactoryMap = () => {
                   );
 
                 return (
+
                   <g
                     key={
                       vertex.id
                     }
                   >
 
-                    {/* ONDAS */}
+                    {/* ONDA / PULSO */}
                     {state.active && (
 
-                      <>
-                        <circle
-                          cx={
-                            position.x
-                          }
-                          cy={
-                            position.y
-                          }
-                          r="48"
-                          fill="none"
-                          stroke={
-                            state.statusColor
-                          }
-                          strokeWidth="2"
-                        >
+                      <circle
+                        cx={
+                          position.x
+                        }
 
-                          <animate
-                            attributeName="r"
-                            values="48;72;48"
-                            dur="1.8s"
-                            repeatCount="indefinite"
-                          />
+                        cy={
+                          position.y
+                        }
 
-                          <animate
-                            attributeName="opacity"
-                            values="0.55;0;0.55"
-                            dur="1.8s"
-                            repeatCount="indefinite"
-                          />
+                        r="48"
+                        fill="none"
+                        stroke={
+                          state.statusColor
+                        }
 
-                        </circle>
+                        strokeWidth="2"
+                      >
 
-                      </>
+                        <animate
+                          attributeName="r"
+                          values="48;72;48"
+                          dur="1.8s"
+                          repeatCount="indefinite"
+                        />
+
+                        <animate
+                          attributeName="opacity"
+                          values="0.55;0;0.55"
+                          dur="1.8s"
+                          repeatCount="indefinite"
+                        />
+
+                      </circle>
 
                     )}
 
@@ -1449,10 +1627,12 @@ const FactoryMap = () => {
                         position.x -
                         88
                       }
+
                       y={
                         position.y -
                         43
                       }
+
                       width="176"
                       height="96"
                       rx="13"
@@ -1466,19 +1646,24 @@ const FactoryMap = () => {
                         position.x -
                         88
                       }
+
                       y={
                         position.y -
                         48
                       }
+
                       width="176"
                       height="96"
                       rx="13"
+
                       fill={
                         state.background
                       }
+
                       stroke={
                         state.border
                       }
+
                       strokeWidth={
                         state.active
                           ? 3
@@ -1486,16 +1671,20 @@ const FactoryMap = () => {
                       }
                     />
 
+                    {/* STATUS */}
                     <circle
                       cx={
                         position.x -
                         69
                       }
+
                       cy={
                         position.y -
                         29
                       }
+
                       r="5"
+
                       fill={
                         state.statusColor
                       }
@@ -1506,27 +1695,35 @@ const FactoryMap = () => {
                         position.x -
                         58
                       }
+
                       y={
                         position.y -
                         25
                       }
+
                       fontSize="9"
                       fontWeight="800"
+
                       fill={
                         state.statusColor
                       }
                     >
+
                       {state.label}
+
                     </text>
 
+                    {/* CÓDIGO */}
                     <text
                       x={
                         position.x
                       }
+
                       y={
                         position.y +
                         1
                       }
+
                       textAnchor="middle"
                       fontSize="14"
                       fontWeight="800"
@@ -1538,14 +1735,17 @@ const FactoryMap = () => {
 
                     </text>
 
+                    {/* NOME */}
                     <text
                       x={
                         position.x
                       }
+
                       y={
                         position.y +
                         19
                       }
+
                       textAnchor="middle"
                       fontSize="10"
                       fill="#475569"
@@ -1556,29 +1756,36 @@ const FactoryMap = () => {
 
                     </text>
 
+                    {/* DESCRIÇÃO */}
                     {state.description && (
 
                       <text
                         x={
                           position.x
                         }
+
                         y={
                           position.y +
                           36
                         }
+
                         textAnchor="middle"
                         fontSize="8.5"
                         fontWeight="600"
+
                         fill={
                           state.statusColor
                         }
                       >
+
                         {state.description}
+
                       </text>
 
                     )}
 
                   </g>
+
                 );
               }
             )}
@@ -1587,10 +1794,14 @@ const FactoryMap = () => {
 
         </div>
 
-        {/* RESUMO */}
+        {/* ==================================================
+            RESUMO
+           ================================================== */}
+
         <div className="row g-3 mt-2">
 
           <div className="col-md-3">
+
             <div className="border rounded p-3">
 
               <small className="text-muted">
@@ -1598,15 +1809,19 @@ const FactoryMap = () => {
               </small>
 
               <div className="fw-bold">
+
                 {flowRunning
                   ? 'Em execução'
                   : 'Parado'}
+
               </div>
 
             </div>
+
           </div>
 
           <div className="col-md-3">
+
             <div className="border rounded p-3">
 
               <small className="text-muted">
@@ -1620,15 +1835,19 @@ const FactoryMap = () => {
                     : 'fw-bold text-success'
                 }
               >
+
                 {failedMachineId
                   ? '1 equipamento'
                   : 'Nenhuma'}
+
               </div>
 
             </div>
+
           </div>
 
           <div className="col-md-3">
+
             <div className="border rounded p-3">
 
               <small className="text-muted">
@@ -1636,15 +1855,19 @@ const FactoryMap = () => {
               </small>
 
               <div className="fw-bold text-primary">
+
                 {maintenanceMachineId
                   ? '1 equipamento'
                   : 'Nenhuma'}
+
               </div>
 
             </div>
+
           </div>
 
           <div className="col-md-3">
+
             <div className="border rounded p-3">
 
               <small className="text-muted">
@@ -1659,6 +1882,7 @@ const FactoryMap = () => {
               </div>
 
             </div>
+
           </div>
 
         </div>
@@ -1666,6 +1890,7 @@ const FactoryMap = () => {
         {/* ==================================================
             CHAMADOS / MANUTENÇÃO
            ================================================== */}
+
         <MaintenancePanel
           failedMachine={
             failedMachineId
@@ -1674,6 +1899,7 @@ const FactoryMap = () => {
                 ) ?? null
               : null
           }
+
           maintenanceMachine={
             maintenanceMachineId
               ? getMachine(
@@ -1681,9 +1907,20 @@ const FactoryMap = () => {
                 ) ?? null
               : null
           }
+
+          onMaintenanceStarted={
+            handleMaintenanceStarted
+          }
+
+          onMaintenanceCompleted={
+            handleMaintenanceCompleted
+          }
         />
 
-        {/* ESTADO NORMAL */}
+        {/* ==================================================
+            ESTADO NORMAL
+           ================================================== */}
+
         {!failedMachineId &&
           !maintenanceMachineId &&
           !flowRunning && (
@@ -1705,6 +1942,7 @@ const FactoryMap = () => {
       </div>
 
     </div>
+
   );
 };
 
